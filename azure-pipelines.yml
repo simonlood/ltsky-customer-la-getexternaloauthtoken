@@ -1,0 +1,23 @@
+trigger:
+  branches:
+    include:
+    - refs/heads/test
+    - refs/heads/master
+  batch: True
+name: $(date:yyyyMMdd)$(rev:.r)
+
+pool: 
+  vmImage: 'windows-latest'
+  
+steps:
+- task: VSBuild@1
+  displayName: 'Build'
+  inputs:
+    solution: '**\*.sln'
+    
+- task: PublishBuildArtifacts@1
+  displayName: 'Publish'
+  inputs:
+    pathToPublish: '$(Build.ArtifactStagingDirectory)'
+    artifactName: 'drop'
+    publishLocation: 'Container'

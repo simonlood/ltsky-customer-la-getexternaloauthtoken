@@ -1,0 +1,79 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "workflows_Customer-LA-GetExternalOauthToken_name": {
+      "defaultValue": "Customer-LA-GetExternalOauthToken",
+      "type": "String"
+    }
+  },
+  "variables": {},
+  "resources": [
+    {
+      "type": "Microsoft.Logic/workflows",
+      "apiVersion": "2017-07-01",
+      "name": "[parameters('workflows_Customer-LA-GetExternalOauthToken_name')]",
+      "location": "westeurope",
+      "properties": {
+        "state": "Enabled",
+        "definition": {
+          "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+          "contentVersion": "1.0.0.0",
+          "parameters": {},
+          "triggers": {
+            "manual": {
+              "type": "Request",
+              "kind": "Http",
+              "inputs": {
+                "schema": {}
+              }
+            }
+          },
+          "actions": {
+            "HTTP_Get_token": {
+              "runAfter": {},
+              "type": "Http",
+              "inputs": {
+                "body": "grant_type=client_credentials&client_id=@{triggerOutputs()['headers']['client_id']}&scope=api://29fbc21a-5d78-46ec-9ad7-970035a3a45e/.default&client_secret=@{triggerOutputs()['headers']['client_secret']}",
+                "headers": {
+                  "Content-Type": "application/x-www-form-urlencoded"
+                },
+                "method": "POST",
+                "uri": "https://login.microsoftonline.com/b6378d8b-f175-42f2-ab53-6bf26bb2dff1/oauth2/v2.0/token"
+              }
+            },
+            "Return_forbidden": {
+              "runAfter": {
+                "HTTP_Get_token": [
+                  "Failed",
+                  "Skipped",
+                  "TimedOut"
+                ]
+              },
+              "type": "Response",
+              "kind": "Http",
+              "inputs": {
+                "statusCode": 403
+              }
+            },
+            "Return_success": {
+              "runAfter": {
+                "HTTP_Get_token": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Response",
+              "kind": "Http",
+              "inputs": {
+                "body": "@body('HTTP_Get_token')",
+                "statusCode": 200
+              }
+            }
+          },
+          "outputs": {}
+        },
+        "parameters": {}
+      }
+    }
+  ]
+}
